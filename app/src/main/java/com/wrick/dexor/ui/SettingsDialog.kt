@@ -9,6 +9,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -22,18 +25,23 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.graphics.drawable.toBitmap
+import com.wrick.dexor.R
+import com.wrick.dexor.ui.theme.ThemeMode
 import com.wrick.dexor.model.ShizukuState
 import com.wrick.dexor.ui.theme.DexorDimensions
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
+    themeMode: ThemeMode,
+    onThemeChange: (ThemeMode) -> Unit,
     shizukuState: ShizukuState,
     onRequestPermission: () -> Unit,
     onRefreshShizuku: () -> Unit,
@@ -48,9 +56,9 @@ fun SettingsScreen(
             TopAppBar(
                 title = {
                     Text(
-                        text = "Settings & About",
+                        text = stringResource(R.string.settings),
                         style = MaterialTheme.typography.titleLarge,
-                        color = Color.White
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                 },
                 navigationIcon = {
@@ -60,19 +68,19 @@ fun SettingsScreen(
                     ) {
                         Icon(
                             imageVector = Icons.Default.ArrowBack,
-                            contentDescription = "Back",
-                            tint = Color.White
+                            contentDescription = stringResource(R.string.back),
+                            tint = MaterialTheme.colorScheme.onSurface
                         )
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Color(0xFF0F1115),
-                    titleContentColor = Color.White,
-                    navigationIconContentColor = Color.White
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    titleContentColor = MaterialTheme.colorScheme.onSurface,
+                    navigationIconContentColor = MaterialTheme.colorScheme.onSurface
                 )
             )
         },
-        containerColor = Color(0xFF090A0C)
+        containerColor = MaterialTheme.colorScheme.background
     ) { paddingValues ->
         Column(
             modifier = Modifier
@@ -85,8 +93,36 @@ fun SettingsScreen(
             // HERO APP BRAND CARD
             HeroAppCard(context = context)
 
-            // SECTION 1: Privilege & Service
-            SettingsSection(title = "SHIZUKU PRIVILEGE") {
+            SettingsSection(title = stringResource(R.string.appearance)) {
+                Surface(
+                    shape = RoundedCornerShape(DexorDimensions.cornerMedium),
+                    color = MaterialTheme.colorScheme.surfaceContainer,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                ) {
+                    Column(Modifier.selectableGroup().padding(vertical = 4.dp)) {
+                        ThemeMode.entries.forEach { mode ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .selectable(
+                                        selected = themeMode == mode,
+                                        onClick = { onThemeChange(mode) },
+                                        role = Role.RadioButton
+                                    )
+                                    .heightIn(min = DexorDimensions.minTouchTarget)
+                                    .padding(horizontal = DexorDimensions.spaceDefault),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                RadioButton(selected = themeMode == mode, onClick = null)
+                                Spacer(Modifier.width(DexorDimensions.spaceMedium))
+                                Text(stringResource(mode.label), style = MaterialTheme.typography.bodyLarge)
+                            }
+                        }
+                    }
+                }
+            }
+
+            SettingsSection(title = stringResource(R.string.shizuku_privilege)) {
                 ShizukuStatusCard(
                     shizukuState = shizukuState,
                     onRequestPermission = onRequestPermission,
@@ -95,12 +131,12 @@ fun SettingsScreen(
             }
 
             // SECTION 2: Privacy & System Integrity
-            SettingsSection(title = "PRIVACY & SECURITY") {
+            SettingsSection(title = stringResource(R.string.privacy_security)) {
                 PrivacySafetyCard()
             }
 
             // SECTION 3: Open Source & Credits
-            SettingsSection(title = "ABOUT & CREDITS") {
+            SettingsSection(title = stringResource(R.string.about)) {
                 CreditsLegalCard(
                     onOpenProfile = {
                         val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/DeveshTone"))
@@ -125,22 +161,6 @@ fun SettingsScreen(
     }
 }
 
-// Alias for backwards compatibility
-@Composable
-fun SettingsDialog(
-    shizukuState: ShizukuState,
-    onRequestPermission: () -> Unit,
-    onRefreshShizuku: () -> Unit,
-    onDismiss: () -> Unit
-) {
-    SettingsScreen(
-        shizukuState = shizukuState,
-        onRequestPermission = onRequestPermission,
-        onRefreshShizuku = onRefreshShizuku,
-        onBack = onDismiss
-    )
-}
-
 @Composable
 private fun HeroAppCard(context: android.content.Context) {
     val appIconBitmap = remember(context) {
@@ -154,8 +174,8 @@ private fun HeroAppCard(context: android.content.Context) {
 
     Surface(
         shape = RoundedCornerShape(DexorDimensions.cornerLarge),
-        color = Color(0xFF131720),
-        border = BorderStroke(1.dp, Color(0xFF1E2636)),
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
@@ -170,21 +190,21 @@ private fun HeroAppCard(context: android.content.Context) {
             ) {
                 Surface(
                     shape = RoundedCornerShape(DexorDimensions.cornerMedium),
-                    color = Color(0xFF090A0C),
-                    border = BorderStroke(1.dp, Color(0xFF1E2636)),
+                    color = MaterialTheme.colorScheme.background,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                     modifier = Modifier.size(DexorDimensions.appIconSizeDetail)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         if (appIconBitmap != null) {
                             Image(
                                 bitmap = appIconBitmap,
-                                contentDescription = "Dexor Icon",
+                                contentDescription = stringResource(R.string.app_icon),
                                 modifier = Modifier.size(44.dp)
                             )
                         } else {
                             Surface(
                                 shape = CircleShape,
-                                color = Color(0xFF1976D2).copy(alpha = 0.25f),
+                                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.25f),
                                 modifier = Modifier.size(36.dp)
                             ) {}
                         }
@@ -199,30 +219,30 @@ private fun HeroAppCard(context: android.content.Context) {
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(
-                            text = "Dexor",
+                            text = stringResource(R.string.app_name),
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold,
-                            color = Color.White
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                         Surface(
                             shape = RoundedCornerShape(DexorDimensions.cornerSmall),
-                            color = Color(0xFF1B5E20).copy(alpha = 0.35f),
-                            border = BorderStroke(0.8.dp, Color(0xFF4CAF50).copy(alpha = 0.5f))
+                            color = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.12f),
+                            border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.tertiary.copy(alpha = 0.5f))
                         ) {
                             Text(
                                 text = "v1.0",
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold,
-                                color = Color(0xFF81C784),
+                                color = MaterialTheme.colorScheme.tertiary,
                                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                             )
                         }
                     }
                     Spacer(Modifier.height(2.dp))
                     Text(
-                        text = "Unified DEX2OAT Manager",
+                        text = stringResource(R.string.app_description),
                         style = MaterialTheme.typography.bodySmall,
-                        color = Color(0xFF90A4AE)
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -232,8 +252,8 @@ private fun HeroAppCard(context: android.content.Context) {
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                StatusPill(label = "100% Offline", accent = Color(0xFF81C784))
-                StatusPill(label = "Open Source", accent = Color(0xFF90CAF9))
+                StatusPill(label = stringResource(R.string.offline), accent = MaterialTheme.colorScheme.tertiary)
+                StatusPill(label = stringResource(R.string.open_source), accent = MaterialTheme.colorScheme.primary)
             }
         }
     }
@@ -265,26 +285,26 @@ private fun ShizukuStatusCard(
     val context = LocalContext.current
     val (statusColor, statusTitle, statusDesc) = when (shizukuState) {
         ShizukuState.READY -> Triple(
-            Color(0xFF4CAF50),
-            "Authorized & Ready",
-            "Dexor is connected to Shizuku with elevated shell execution privileges. Native compilation commands are ready."
+            MaterialTheme.colorScheme.tertiary,
+            stringResource(R.string.ready),
+            stringResource(R.string.ready_description)
         )
         ShizukuState.NO_PERMISSION -> Triple(
-            Color(0xFFFFA726),
-            "Permission Required",
-            "Shizuku service is active, but Dexor has not yet been granted permission. Grant permission to enable dexopt compilation."
+            MaterialTheme.colorScheme.secondary,
+            stringResource(R.string.needs_permission),
+            stringResource(R.string.needs_permission_description)
         )
         ShizukuState.NOT_RUNNING -> Triple(
-            Color(0xFFEF5350),
-            "Service Inactive",
-            "Shizuku service is not running. Start it via Wireless Debugging (ADB) or Root to enable compilation."
+            MaterialTheme.colorScheme.error,
+            stringResource(R.string.inactive),
+            stringResource(R.string.inactive_description)
         )
     }
 
     Surface(
         shape = RoundedCornerShape(DexorDimensions.cornerMedium),
-        color = Color(0xFF131720),
-        border = BorderStroke(1.dp, Color(0xFF1E2636)),
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
@@ -307,10 +327,10 @@ private fun ShizukuStatusCard(
                     )
                     Spacer(Modifier.width(DexorDimensions.spaceSmall))
                     Text(
-                        text = "Shizuku Service",
+                        text = stringResource(R.string.service),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
-                        color = Color.White
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                 }
 
@@ -332,26 +352,26 @@ private fun ShizukuStatusCard(
             Text(
                 text = statusDesc,
                 style = MaterialTheme.typography.bodyMedium,
-                color = Color(0xFF90A4AE),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 lineHeight = 20.sp
             )
 
             if (shizukuState == ShizukuState.NO_PERMISSION) {
                 Button(
                     onClick = onRequestPermission,
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1976D2)),
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
                     shape = RoundedCornerShape(DexorDimensions.cornerSmall),
                     modifier = Modifier
                         .fillMaxWidth()
                         .defaultMinSize(minHeight = DexorDimensions.minTouchTarget)
                 ) {
-                    Text("Grant Shizuku Permission", fontWeight = FontWeight.SemiBold, color = Color.White)
+                    Text(stringResource(R.string.grant_shizuku), fontWeight = FontWeight.SemiBold)
                 }
 
                 Text(
-                    text = "Need help? View official setup guide",
+                    text = stringResource(R.string.help),
                     style = MaterialTheme.typography.bodySmall,
-                    color = Color(0xFF90CAF9),
+                    color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier
                         .clickable {
                             val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://shizuku.rikka.app/guide/setup/"))
@@ -372,26 +392,26 @@ private fun ShizukuStatusCard(
                             try { context.startActivity(intent) } catch (_: Exception) {}
                         },
                         shape = RoundedCornerShape(DexorDimensions.cornerSmall),
-                        border = BorderStroke(1.dp, Color(0xFF1E2636)),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                         modifier = Modifier
                             .weight(1f)
                             .defaultMinSize(minHeight = DexorDimensions.minTouchTarget),
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF90CAF9))
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.primary)
                     ) {
-                        Text("Setup Guide", style = MaterialTheme.typography.labelMedium)
+                        Text(stringResource(R.string.setup_guide), style = MaterialTheme.typography.labelMedium)
                     }
 
                     Button(
                         onClick = onRefreshShizuku,
                         shape = RoundedCornerShape(DexorDimensions.cornerSmall),
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1976D2)),
+                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
                         modifier = Modifier
                             .weight(1f)
                             .defaultMinSize(minHeight = DexorDimensions.minTouchTarget)
                     ) {
                         Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("Recheck", style = MaterialTheme.typography.labelMedium, color = Color.White)
+                        Text(stringResource(R.string.recheck), style = MaterialTheme.typography.labelMedium)
                     }
                 }
             }
@@ -403,8 +423,8 @@ private fun ShizukuStatusCard(
 private fun PrivacySafetyCard() {
     Surface(
         shape = RoundedCornerShape(DexorDimensions.cornerMedium),
-        color = Color(0xFF131720),
-        border = BorderStroke(1.dp, Color(0xFF1E2636)),
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
@@ -417,38 +437,38 @@ private fun PrivacySafetyCard() {
                 Icon(
                     imageVector = Icons.Default.CheckCircle,
                     contentDescription = null,
-                    tint = Color(0xFF81C784),
+                    tint = MaterialTheme.colorScheme.tertiary,
                     modifier = Modifier.size(20.dp)
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(
-                    text = "100% Offline & Private",
+                    text = stringResource(R.string.private_offline),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
-                    color = Color.White
+                    color = MaterialTheme.colorScheme.onSurface
                 )
             }
 
             Text(
-                text = "Dexor requests zero Internet permissions (android.permission.INTERNET is absent from the manifest). The application contains zero telemetry, analytics, tracking, or crash loggers. All operations remain entirely on your device.",
+                text = stringResource(R.string.privacy_body),
                 style = MaterialTheme.typography.bodyMedium,
-                color = Color(0xFF90A4AE),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 lineHeight = 20.sp
             )
 
-            Divider(color = Color(0xFF1A2130), thickness = 0.8.dp)
+            HorizontalDivider(color = MaterialTheme.colorScheme.surfaceContainerHigh, thickness = 0.8.dp)
 
             Text(
-                text = "System Safety Assurance",
+                text = stringResource(R.string.system_safety),
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
-                color = Color.White
+                color = MaterialTheme.colorScheme.onSurface
             )
 
             Text(
-                text = "All compilation operations execute standard Android platform commands ('cmd package compile') via Shizuku. Dexor does not alter read-only system partitions or modify device security configurations.",
+                text = stringResource(R.string.safety_body),
                 style = MaterialTheme.typography.bodyMedium,
-                color = Color(0xFF90A4AE),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 lineHeight = 20.sp
             )
         }
@@ -463,8 +483,8 @@ private fun CreditsLegalCard(
 ) {
     Surface(
         shape = RoundedCornerShape(DexorDimensions.cornerMedium),
-        color = Color(0xFF131720),
-        border = BorderStroke(1.dp, Color(0xFF1E2636)),
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
@@ -482,28 +502,28 @@ private fun CreditsLegalCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Developer",
+                    text = stringResource(R.string.developer),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = Color(0xFF90A4AE)
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
                     text = "DeveshTone (@DeveshTone)",
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.SemiBold,
-                    color = Color(0xFF90CAF9)
+                    color = MaterialTheme.colorScheme.primary
                 )
             }
 
-            Divider(color = Color(0xFF1A2130), thickness = 0.8.dp)
+            HorizontalDivider(color = MaterialTheme.colorScheme.surfaceContainerHigh, thickness = 0.8.dp)
 
-            MinimalInfoRow(label = "License", value = "MIT License")
-            Divider(color = Color(0xFF1A2130), thickness = 0.8.dp)
+            MinimalInfoRow(label = stringResource(R.string.license), value = stringResource(R.string.mit))
+            HorizontalDivider(color = MaterialTheme.colorScheme.surfaceContainerHigh, thickness = 0.8.dp)
 
             Text(
-                text = "Third-Party Libraries",
+                text = stringResource(R.string.libraries),
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
-                color = Color.White
+                color = MaterialTheme.colorScheme.onSurface
             )
 
             MinimalInfoRow(label = "Shizuku API", value = "Apache 2.0 (RikkaApps)")
@@ -518,25 +538,25 @@ private fun CreditsLegalCard(
                 OutlinedButton(
                     onClick = onOpenRepo,
                     shape = RoundedCornerShape(DexorDimensions.cornerSmall),
-                    border = BorderStroke(1.dp, Color(0xFF1E2636)),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                     modifier = Modifier
                         .weight(1f)
                         .defaultMinSize(minHeight = DexorDimensions.minTouchTarget),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF90CAF9))
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.primary)
                 ) {
-                    Text("GitHub Repo", style = MaterialTheme.typography.labelMedium)
+                    Text(stringResource(R.string.repo), style = MaterialTheme.typography.labelMedium)
                 }
 
                 OutlinedButton(
                     onClick = onOpenReleases,
                     shape = RoundedCornerShape(DexorDimensions.cornerSmall),
-                    border = BorderStroke(1.dp, Color(0xFF1E2636)),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                     modifier = Modifier
                         .weight(1f)
                         .defaultMinSize(minHeight = DexorDimensions.minTouchTarget),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF90CAF9))
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.primary)
                 ) {
-                    Text("Releases", style = MaterialTheme.typography.labelMedium)
+                    Text(stringResource(R.string.releases), style = MaterialTheme.typography.labelMedium)
                 }
             }
         }
@@ -556,7 +576,7 @@ private fun SettingsSection(
             text = title,
             style = MaterialTheme.typography.labelMedium,
             fontWeight = FontWeight.Bold,
-            color = Color(0xFF90CAF9),
+            color = MaterialTheme.colorScheme.primary,
             letterSpacing = 1.2.sp,
             modifier = Modifier.padding(start = 4.dp)
         )
@@ -577,7 +597,7 @@ private fun MinimalInfoRow(
         Text(
             text = label,
             style = MaterialTheme.typography.bodyMedium,
-            color = Color(0xFF90A4AE),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.weight(1f, fill = false)
         )
         Spacer(Modifier.width(12.dp))
@@ -585,7 +605,7 @@ private fun MinimalInfoRow(
             text = value,
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.Medium,
-            color = Color(0xFFECEFF1),
+            color = MaterialTheme.colorScheme.onSurface,
             textAlign = androidx.compose.ui.text.style.TextAlign.End
         )
     }

@@ -1,5 +1,7 @@
 package com.wrick.dexor.shizuku
 
+import com.wrick.dexor.model.CompileMode
+
 object DexManager {
     data class DexoptState(val status: String, val reason: String)
 
@@ -68,13 +70,9 @@ object DexManager {
         return null
     }
 
-    /**
-     * Execute compilation via `cmd package compile -m <mode> -f <packageName>`.
-     * Supported modes: verify, space, speed, everything.
-     */
-    suspend fun compilePackage(packageName: String, mode: String): Result<String> {
-        val command = "cmd package compile -m $mode -f $packageName"
-        return ShizukuHelper.exec(command)
-    }
-}
+    internal fun compileCommand(packageName: String, mode: CompileMode) =
+        "cmd package compile -m ${mode.id} -f $packageName"
 
+    suspend fun compilePackage(packageName: String, mode: CompileMode): Result<String> =
+        ShizukuHelper.exec(compileCommand(packageName, mode))
+}

@@ -1,3 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Dexor</string>
+    <string name="settings">Settings &amp; About</string>
+
+    <string name="appearance">Appearance</string>
+    <string name="theme_system">Follow system</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+
+    <string name="back">Back</string>
+    <string name="cancel">Cancel</string>
+    <string name="search">Search</string>
+    <string name="search_hint">Search by name or package...</string>
+    <string name="clear">Clear</string>
+    <string name="sort">Sort Options</string>
+    <string name="sort_name">Sort by Name</string>
+    <string name="sort_dex">Sort by DEX Status</string>
+    <string name="sort_source">Sort by Source</string>
+    <string name="refresh">Refresh</string>
+    <string name="all">All</string>
+    <string name="selection_count">Selected: %1$d</string>
+    <string name="scroll_top">Scroll to top</string>
+    <string name="user_apps">User Apps</string>
+    <string name="system_apps">System Apps</string>
+    <string name="loading">Loading packages...</string>
+    <string name="no_results">No matching packages found</string>
+    <string name="select_app">Select an application to view DEX optimization details</string>
+    <string name="system">System</string>
+    <string name="user">User</string>
+    <string name="unknown">Unknown</string>
+    <string name="unavailable">N/A</string>
+
+    <string name="select_filter">Select compiler filter</string>
+    <string name="selected_filter">Selected Filter</string>
+    <string name="change_filter">Change Filter</string>
+    <string name="mode_speed_profile">Compile frequently used code from the app profile. Without a usable profile, ART may only verify the app.</string>
+    <string name="mode_verify">Verify DEX files without compiling methods ahead of time. Uses the least storage.</string>
+    <string name="mode_space">Prioritize storage savings by limiting the amount of code compiled.</string>
+    <string name="mode_speed">Compile all methods ahead of time for faster execution. Uses more storage.</string>
+    <string name="mode_everything">Request full compilation and class resolution. Uses the most storage.</string>
+
+    <string name="estimated_per_app">About %1$d s per app</string>
+    <string name="estimated_total">Estimated time: %1$d min %2$d s</string>
+    <string name="batch_title">Batch optimization (%1$d)</string>
+    <string name="start_batch">Start optimization · %1$s</string>
+    <string name="batch_progress">Batch Optimization in Progress</string>
+    <string name="batch_completed">%1$d of %2$d completed</string>
+    <string name="batch_remaining">%1$s · About %2$d s remaining</string>
+    <string name="batch_complete">Batch complete: %1$d succeeded, %2$d failed</string>
+    <string name="optimizing">Optimizing...</string>
+    <string name="grant_permission">Grant Permission</string>
+    <string name="apply_mode">Apply Mode</string>
+
+    <string name="dex_filter">DEX FILTER</string>
+    <string name="trigger_reason">TRIGGER REASON</string>
+    <string name="info_paths">Package Information &amp; File Paths</string>
+    <string name="version">Version</string>
+    <string name="sdk">Target / Min SDK</string>
+    <string name="updated">Last Updated</string>
+    <string name="apk_path">APK Source Path</string>
+    <string name="data_dir">Private Data Dir</string>
+
+    <string name="shizuku_privilege">SHIZUKU PRIVILEGE</string>
+    <string name="privacy_security">PRIVACY &amp; SECURITY</string>
+    <string name="about">ABOUT &amp; CREDITS</string>
+    <string name="app_icon">Dexor Icon</string>
+    <string name="app_description">Unified DEX2OAT Manager</string>
+    <string name="offline">100% Offline</string>
+    <string name="open_source">Open Source</string>
+    <string name="ready">Authorized &amp; Ready</string>
+    <string name="ready_description">Dexor is connected to Shizuku with elevated shell execution privileges. Native compilation commands are ready.</string>
+    <string name="needs_permission">Permission Required</string>
+    <string name="needs_permission_description">Shizuku service is active, but Dexor has not yet been granted permission. Grant permission to enable dexopt compilation.</string>
+    <string name="inactive">Service Inactive</string>
+    <string name="inactive_description">Shizuku service is not running. Start it via Wireless Debugging (ADB) or Root to enable compilation.</string>
+    <string name="service">Shizuku Service</string>
+    <string name="grant_shizuku">Grant Shizuku Permission</string>
+    <string name="help">Need help? View official setup guide</string>
+    <string name="setup_guide">Setup Guide</string>
+    <string name="recheck">Recheck</string>
+    <string name="private_offline">100% Offline &amp; Private</string>
+    <string name="privacy_body">Dexor requests zero Internet permissions (android.permission.INTERNET is absent from the manifest). The application contains zero telemetry, analytics, tracking, or crash loggers. All operations remain entirely on your device.</string>
+    <string name="system_safety">System Safety Assurance</string>
+    <string name="safety_body">All compilation operations execute standard Android platform commands (\'cmd package compile\') via Shizuku. Dexor does not alter read-only system partitions or modify device security configurations.</string>
+    <string name="developer">Developer</string>
+    <string name="license">License</string>
+    <string name="mit">MIT License</string>
+    <string name="libraries">Third-Party Libraries</string>
+    <string name="repo">GitHub Repo</string>
+    <string name="releases">Releases</string>
+
+    <string name="not_running">Shizuku Not Running</string>
+    <string name="retry_hint">Start Shizuku service, then tap Retry</string>
+    <string name="retry">Retry</string>
+    <string name="authorization_needed">Shizuku Authorization Needed</string>
+    <string name="grant_hint">Tap Grant to enable dex2oat compiling &amp; inspection</string>
+    <string name="grant">Grant</string>
+
+    <string name="permission_denied">Shizuku permission denied</string>
+    <string name="permission_required">Shizuku permission is required to apply this mode</string>
+    <string name="load_error">Could not load apps: %1$s</string>
+    <string name="refreshed">Packages refreshed: %1$d</string>
+    <string name="refresh_failed">Refresh failed: %1$s</string>
+    <string name="optimizing_package">Optimizing %1$s (%2$s)…</string>
+    <string name="compile_complete">Compilation request completed for %1$s (%2$s)</string>
+    <string name="compile_failed">Compilation failed: %1$s</string>
 </resources>

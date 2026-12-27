@@ -44,6 +44,7 @@ When Android apps are installed or updated, they consist of Dalvik Executable (D
 
 ## Key Features
 
+- **Language and appearance:** The interface follows the device language (Simplified Chinese or English). In Settings & About, choose System, Light, or Dark. Dexor remembers the choice.
 - **Elevated AOT Compilation Without Root:** Utilizes Shizuku IPC to safely execute native `cmd package compile` commands without modifying system partitions.
 - **Deep Dexopt State Inspection:** Inspect real-time compiler filters (`speed`, `space`, `verify`, `everything`), compilation trigger reasons (`cmdline`, `install`, `bg-dexopt`), and APK path details for every installed package.
 - **Batch Optimization Pipeline:** Select multiple apps across user and system categories to compile sequentially, featuring live progress indicators and estimated time calculations.
@@ -59,6 +60,7 @@ Dexor exposes Android's native compilation filters so you can balance runtime ex
 
 | Mode | Filter Flag | How It Works | Storage Impact | Best Used For |
 | :--- | :--- | :--- | :---: | :--- |
+| **Speed profile** (default) | `speed-profile` | Compiles frequently used methods from the app profile. ART may use `verify` when no usable profile is available. | Varies by profile | Everyday use, for both single and batch optimization. |
 | **Speed** | `speed` | Force-compiles all accessible bytecode methods into native machine code. Eliminates JIT compilation stutters. | High | Games, daily drivers, and performance-sensitive apps. |
 | **Space** | `space` | Compiles core application initialization and entry points only. | Low–Medium | General apps where saving disk space is prioritized over peak velocity. |
 | **Verify** | `verify` | Validates DEX bytecode structure without generating native machine code. Reverts the app to the raw JIT interpreter. | Minimum | Reclaiming maximum storage space from rarely used apps. |
@@ -87,20 +89,24 @@ Dexor exposes Android's native compilation filters so you can balance runtime ex
 ## Building from Source
 
 ### Prerequisites
-- Android Studio Iguana+ or Gradle 8.4+
+- Gradle 9.3.1 (wrapper included)
 - JDK 17 (Java Development Kit 17)
-- Android SDK Platform 34 & Build Tools 34.0.0
+- Android SDK Platform 36 & Build Tools 36.0.0
 
 ```bash
-# Clone the repository
-git clone https://github.com/DeveshTone/Dexor.git
-cd Dexor
-
-# Assemble release APK
-./gradlew assembleRelease
+# From this checkout
+./gradlew testDebugUnitTest assembleRelease
 ```
-The optimized release APK will be generated at:
-`app/build/outputs/apk/release/app-release.apk`
+The optimized unsigned APK is written to `app/build/outputs/apk/release/app-release-unsigned.apk`.
+To sign and verify a local build on Windows, set `ANDROID_HOME` and supply a directory containing
+the AOSP `testkey.pk8` and `testkey.x509.pem` files.
+
+```powershell
+.\sign-release.ps1 -KeyDirectory 'C:\path\to\aosp-testkey'
+```
+
+The script writes `Dexor-release-aosp.apk` alongside the unsigned APK. The AOSP test key is public.
+Use this build for local testing. It cannot update a package signed with a different key.
 
 ---
 

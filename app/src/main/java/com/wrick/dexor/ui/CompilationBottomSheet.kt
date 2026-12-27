@@ -1,82 +1,95 @@
 package com.wrick.dexor.ui
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.wrick.dexor.model.COMPILE_MODES
+import com.wrick.dexor.R
+import com.wrick.dexor.model.CompileMode
+import com.wrick.dexor.ui.theme.DexorDimensions
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CompilationBottomSheet(
-    appName: String?,
-    batchCount: Int = 0,
+    batchCount: Int,
     onDismissRequest: () -> Unit,
-    onCompileModeSelected: (String) -> Unit
+    onCompileModeSelected: (CompileMode) -> Unit
 ) {
+    var selected by rememberSaveable { mutableStateOf(CompileMode.DEFAULT) }
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
-        containerColor = Color(0xFF131720)
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = MaterialTheme.colorScheme.surfaceContainer
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(bottom = 32.dp)
-        ) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 16.dp)) {
+            Text(stringResource(R.string.batch_title, batchCount), style = MaterialTheme.typography.titleLarge)
+            Spacer(Modifier.height(12.dp))
+            CompileModeList(selected, Modifier.weight(1f, fill = false)) { selected = it }
+            val total = selected.estimatedSecondsPerApp * batchCount
             Text(
-                text = if (appName != null) "Compile: $appName"
-                       else "Batch Optimization ($batchCount apps)",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = Color.White,
-                modifier = Modifier.padding(16.dp)
+                stringResource(R.string.estimated_total, total / 60, total % 60),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(vertical = 12.dp)
             )
-            Divider(color = Color(0xFF1E2430))
+            Button(
+                onClick = { onCompileModeSelected(selected) },
+                modifier = Modifier.fillMaxWidth().heightIn(min = DexorDimensions.minTouchTarget)
+            ) {
+                Text(stringResource(R.string.start_batch, selected.id))
+            }
+        }
+    }
+}
 
-            COMPILE_MODES.forEach { mode ->
-                Surface(
-                    color = Color.Transparent,
-                    onClick = { onCompileModeSelected(mode.id) },
-                    modifier = Modifier.fillMaxWidth()
+@Composable
+internal fun CompileModeList(
+    selected: CompileMode,
+    modifier: Modifier = Modifier,
+    onSelect: (CompileMode) -> Unit
+) {
+    Column(modifier.selectableGroup().verticalScroll(rememberScrollState())) {
+        CompileMode.entries.forEach { mode ->
+            val checked = selected == mode
+            Surface(
+                color = if (checked) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
+                shape = RoundedCornerShape(DexorDimensions.cornerMedium)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .selectable(selected = checked, role = Role.RadioButton, onClick = { onSelect(mode) })
+                        .padding(12.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 12.dp)
-                    ) {
+                    RadioButton(selected = checked, onClick = null)
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(mode.id, style = MaterialTheme.typography.titleMedium)
                         Text(
-                            text = mode.label,
-                            style = MaterialTheme.typography.bodyLarge,
-                            fontWeight = FontWeight.SemiBold,
-                            color = Color.White
+                            stringResource(mode.description),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Text(
-                            text = mode.description,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = Color(0xFF90A4AE)
+                            stringResource(R.string.estimated_per_app, mode.estimatedSecondsPerApp),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.primary
                         )
-                        if (batchCount > 0) {
-                            val totalSec = mode.estimatedSecondsPerApp * batchCount
-                            val minutes = totalSec / 60
-                            val seconds = totalSec % 60
-                            Text(
-                                text = "Estimated total: ${if (minutes > 0) "${minutes}m " else ""}${seconds}s ($batchCount packages)",
-                                fontSize = 11.sp,
-                                color = Color(0xFF90CAF9),
-                                fontWeight = FontWeight.Medium,
-                                modifier = Modifier.padding(top = 2.dp)
-                            )
-                        }
                     }
                 }
             }
         }
     }
 }
-

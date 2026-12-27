@@ -1,6 +1,8 @@
 package com.wrick.dexor.model
 
+import androidx.annotation.StringRes
 import androidx.compose.runtime.Immutable
+import com.wrick.dexor.R
 
 enum class InstallSource {
     SYSTEM, GOOGLE_PLAY, USER
@@ -20,39 +22,30 @@ enum class ShizukuState {
     READY
 }
 
-data class CompileMode(
+enum class CompileMode(
     val id: String,
-    val label: String,
-    val description: String,
+    @StringRes val description: Int,
     val estimatedSecondsPerApp: Int
-)
+) {
+    SPEED_PROFILE("speed-profile", R.string.mode_speed_profile, 20),
+    VERIFY("verify", R.string.mode_verify, 5),
+    SPACE("space", R.string.mode_space, 15),
+    SPEED("speed", R.string.mode_speed, 30),
+    EVERYTHING("everything", R.string.mode_everything, 60);
 
-val COMPILE_MODES = listOf(
-    CompileMode(
-        id = "verify",
-        label = "verify",
-        description = "Completely clears all native code binaries. Frees up maximum storage space. Reverts the app to the raw JIT interpreter.",
-        estimatedSecondsPerApp = 5
-    ),
-    CompileMode(
-        id = "space",
-        label = "space",
-        description = "Compiles only core initialization methods. Optimizes for the lowest possible storage footprint while ensuring stable app boot times.",
-        estimatedSecondsPerApp = 15
-    ),
-    CompileMode(
-        id = "speed",
-        label = "speed",
-        description = "Force-compiles all accessible app methods into native machine code. Maximizes runtime smoothness and eliminates micro-stutters (ideal for gaming).",
-        estimatedSecondsPerApp = 30
-    ),
-    CompileMode(
-        id = "everything",
-        label = "everything",
-        description = "Compiles all code and resolves all class architecture references. Provides maximum possible deep optimization but uses the most storage space.",
-        estimatedSecondsPerApp = 60
-    )
-)
+    companion object {
+        val DEFAULT = SPEED_PROFILE
+    }
+}
+
+data class BatchProgress(
+    val completed: Int,
+    val total: Int,
+    val packageName: String,
+    val mode: CompileMode
+) {
+    val remainingSeconds get() = (total - completed) * mode.estimatedSecondsPerApp
+}
 
 @Immutable
 data class AppInfo(
