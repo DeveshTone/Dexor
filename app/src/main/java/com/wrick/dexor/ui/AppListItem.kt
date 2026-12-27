@@ -1,6 +1,5 @@
 package com.wrick.dexor.ui
 
-import android.graphics.Bitmap
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -15,12 +14,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.wrick.dexor.R
 import com.wrick.dexor.model.AppInfo
 import com.wrick.dexor.model.InstallSource
@@ -38,7 +36,8 @@ fun AppListItem(
     onClick: () -> Unit,
     onLongClick: () -> Unit
 ) {
-    val bg = if (isSelected) Color(0xFF1E293B) else Color.Transparent
+    val dividerColor = MaterialTheme.colorScheme.outlineVariant
+    val bg = if (isSelected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent
 
     Row(
         modifier = Modifier
@@ -51,7 +50,7 @@ fun AppListItem(
             )
             .drawBehind {
                 drawLine(
-                    color = Color(0xFF151921),
+                    color = dividerColor,
                     start = Offset(0f, size.height),
                     end = Offset(size.width, size.height),
                     strokeWidth = 1f
@@ -78,7 +77,7 @@ fun AppListItem(
             modifier = Modifier
                 .size(DexorDimensions.appIconSizeList)
                 .clip(RoundedCornerShape(DexorDimensions.cornerSmall))
-                .background(Color(0xFF1E2433))
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
         )
 
         Spacer(modifier = Modifier.width(DexorDimensions.spaceMedium))
@@ -88,7 +87,7 @@ fun AppListItem(
             Text(
                 text = app.name,
                 style = MaterialTheme.typography.titleMedium,
-                color = Color(0xFFECEFF1),
+                color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -97,7 +96,7 @@ fun AppListItem(
             Text(
                 text = app.packageName,
                 style = MaterialTheme.typography.bodySmall.copy(fontFamily = DexorCodeFont),
-                color = Color(0xFF90A4AE),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -109,12 +108,12 @@ fun AppListItem(
                 horizontalArrangement = Arrangement.spacedBy(DexorDimensions.spaceSmall),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                StatusChip(text = app.dexStatus, color = statusColor(app.dexStatus))
-                StatusChip(text = app.dexReason, color = Color(0xFF263238))
+                StatusChip(text = displayValue(app.dexStatus), color = statusColor(app.dexStatus))
+                StatusChip(text = displayValue(app.dexReason), color = Color(0xFF263238))
                 if (app.source == InstallSource.GOOGLE_PLAY) {
                     Box(
                         modifier = Modifier
-                            .background(Color(0xFF1B2838), RoundedCornerShape(DexorDimensions.cornerSmall))
+                            .background(MaterialTheme.colorScheme.surfaceContainerHigh, RoundedCornerShape(DexorDimensions.cornerSmall))
                             .padding(horizontal = 7.dp, vertical = 3.dp),
                         contentAlignment = Alignment.Center
                     ) {
@@ -150,20 +149,21 @@ fun StatusChip(
     )
 }
 
-private fun statusColor(status: String): Color = when (status.lowercase()) {
+internal fun statusColor(status: String): Color = when (status.lowercase()) {
     "speed", "speed-profile" -> Color(0xFF2E7D32)
     "everything" -> Color(0xFF1565C0)
-    "verify" -> Color(0xFFE65100)
-    "space" -> Color(0xFFF57F17)
+    "verify" -> Color(0xFFAA4100)
+    "space" -> Color(0xFF8A5600)
     "run-from-apk", "interpret-only" -> Color(0xFFC62828)
     "n/a" -> Color(0xFF616161)
     else -> Color(0xFF455A64)
 }
 
+@Composable
 private fun sourceLabel(s: InstallSource) = when (s) {
-    InstallSource.SYSTEM -> "SYS"
+    InstallSource.SYSTEM -> stringResource(R.string.system)
     InstallSource.GOOGLE_PLAY -> "PLAY"
-    InstallSource.USER -> "USER"
+    InstallSource.USER -> stringResource(R.string.user)
 }
 
 private fun sourceColor(s: InstallSource) = when (s) {
@@ -172,3 +172,10 @@ private fun sourceColor(s: InstallSource) = when (s) {
     InstallSource.USER -> Color(0xFF0D47A1)
 }
 
+
+@Composable
+internal fun displayValue(value: String) = when (value) {
+    "N/A" -> stringResource(R.string.unavailable)
+    "unknown" -> stringResource(R.string.unknown)
+    else -> value
+}

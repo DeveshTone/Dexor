@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Dexor</string>
+    <string name="settings">设置与关于</string>
+
+    <string name="appearance">外观</string>
+    <string name="theme_system">跟随系统</string>
+    <string name="theme_light">浅色</string>
+    <string name="theme_dark">深色</string>
+
+    <string name="back">返回</string>
+    <string name="cancel">取消</string>
+    <string name="search">搜索</string>
+    <string name="search_hint">搜索应用名或包名…</string>
+    <string name="clear">清除</string>
+    <string name="sort">排序方式</string>
+    <string name="sort_name">按应用名排序</string>
+    <string name="sort_dex">按 DEX 状态排序</string>
+    <string name="sort_source">按安装来源排序</string>
+    <string name="refresh">刷新</string>
+    <string name="all">全选</string>
+    <string name="selection_count">已选 %1$d 个</string>
+    <string name="scroll_top">回到顶部</string>
+    <string name="user_apps">用户应用</string>
+    <string name="system_apps">系统应用</string>
+    <string name="loading">正在加载应用…</string>
+    <string name="no_results">没有匹配的应用</string>
+    <string name="select_app">选择应用以查看 DEX 优化详情</string>
+    <string name="system">系统</string>
+    <string name="user">用户</string>
+    <string name="unknown">未知</string>
+    <string name="unavailable">暂无</string>
+
+    <string name="select_filter">选择编译模式</string>
+    <string name="selected_filter">当前模式</string>
+    <string name="change_filter">切换编译模式</string>
+    <string name="mode_speed_profile">根据应用的使用记录编译常用代码。没有可用的配置文件时，ART 可能只执行验证。</string>
+    <string name="mode_verify">仅验证 DEX 文件，不提前编译方法。占用空间最少。</string>
+    <string name="mode_space">限制编译的代码量，优先节省存储空间。</string>
+    <string name="mode_speed">提前编译所有方法，提高运行速度，占用更多存储空间。</string>
+    <string name="mode_everything">请求完整编译并解析类引用。占用空间最多。</string>
+
+    <string name="estimated_per_app">每个应用约 %1$d 秒</string>
+    <string name="estimated_total">预计耗时 %1$d 分 %2$d 秒</string>
+    <string name="batch_title">批量优化（%1$d 个应用）</string>
+    <string name="start_batch">开始优化 · %1$s</string>
+    <string name="batch_progress">正在批量优化</string>
+    <string name="batch_completed">已完成 %1$d / %2$d</string>
+    <string name="batch_remaining">%1$s · 预计剩余 %2$d 秒</string>
+    <string name="batch_complete">批量优化完成，成功 %1$d 个，失败 %2$d 个</string>
+    <string name="optimizing">正在优化…</string>
+    <string name="grant_permission">授权</string>
+    <string name="apply_mode">应用模式</string>
+
+    <string name="dex_filter">DEX 编译模式</string>
+    <string name="trigger_reason">触发原因</string>
+    <string name="info_paths">应用信息与文件路径</string>
+    <string name="version">版本</string>
+    <string name="sdk">目标 / 最低 SDK</string>
+    <string name="updated">上次更新</string>
+    <string name="apk_path">APK 文件路径</string>
+    <string name="data_dir">私有数据目录</string>
+
+    <string name="shizuku_privilege">Shizuku 权限</string>
+    <string name="privacy_security">隐私与安全</string>
+    <string name="about">关于与致谢</string>
+    <string name="app_icon">Dexor 图标</string>
+    <string name="app_description">DEX2OAT 编译管理工具</string>
+    <string name="offline">完全离线</string>
+    <string name="open_source">开源</string>
+    <string name="ready">已授权</string>
+    <string name="ready_description">Dexor 已连接到 Shizuku，可以执行系统编译命令。</string>
+    <string name="needs_permission">需要授权</string>
+    <string name="needs_permission_description">Shizuku 已运行，请授权 Dexor 使用 dexopt 编译应用。</string>
+    <string name="inactive">未运行</string>
+    <string name="inactive_description">Shizuku 未运行。请通过无线调试（ADB）或 Root 启动服务后再编译。</string>
+    <string name="service">Shizuku 服务</string>
+    <string name="grant_shizuku">授予 Shizuku 权限</string>
+    <string name="help">需要帮助？查看官方设置指南</string>
+    <string name="setup_guide">设置指南</string>
+    <string name="recheck">重新检查</string>
+    <string name="private_offline">离线运行，保护隐私</string>
+    <string name="privacy_body">Dexor 不申请联网权限（android.permission.INTERNET），不收集遥测、分析、跟踪或崩溃日志。所有操作均在本机完成。</string>
+    <string name="system_safety">系统安全</string>
+    <string name="safety_body">Dexor 通过 Shizuku 执行 Android 标准命令 cmd package compile，不会改动只读系统分区或设备安全设置。</string>
+    <string name="developer">开发者</string>
+    <string name="license">许可证</string>
+    <string name="mit">MIT 许可证</string>
+    <string name="libraries">第三方库</string>
+    <string name="repo">GitHub 仓库</string>
+    <string name="releases">发布版本</string>
+
+    <string name="not_running">Shizuku 未运行</string>
+    <string name="retry_hint">启动 Shizuku 服务后，点按“重试”</string>
+    <string name="retry">重试</string>
+    <string name="authorization_needed">需要 Shizuku 授权</string>
+    <string name="grant_hint">点按“授权”以启用 dex2oat 编译和状态检查</string>
+    <string name="grant">授权</string>
+
+    <string name="permission_denied">Shizuku 授权被拒绝</string>
+    <string name="permission_required">应用该模式需要 Shizuku 授权</string>
+    <string name="load_error">加载应用失败，%1$s</string>
+    <string name="refreshed">已刷新 %1$d 个应用</string>
+    <string name="refresh_failed">刷新失败，%1$s</string>
+    <string name="optimizing_package">正在优化 %1$s（%2$s）…</string>
+    <string name="compile_complete">已完成 %1$s 的编译请求（%2$s）</string>
+    <string name="compile_failed">编译失败，%1$s</string>
+</resources>

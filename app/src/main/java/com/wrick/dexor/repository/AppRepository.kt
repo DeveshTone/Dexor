@@ -7,6 +7,7 @@ import android.os.Build
 import com.wrick.dexor.db.AppDao
 import com.wrick.dexor.db.AppEntity
 import com.wrick.dexor.model.AppInfo
+import com.wrick.dexor.model.CompileMode
 import com.wrick.dexor.model.InstallSource
 import com.wrick.dexor.shizuku.DexManager
 import com.wrick.dexor.shizuku.ShizukuHelper
@@ -225,7 +226,7 @@ class AppRepository(
     /**
      * Executes compiler mode via Shizuku shell broker.
      */
-    suspend fun compileApp(packageName: String, mode: String): Result<Unit> = withContext(Dispatchers.IO) {
+    suspend fun compileApp(packageName: String, mode: CompileMode): Result<Unit> = withContext(Dispatchers.IO) {
         val result = DexManager.compilePackage(packageName, mode)
         if (result.isSuccess) {
             val now = System.currentTimeMillis()
@@ -234,7 +235,7 @@ class AppRepository(
             if (entity != null) {
                 appDao.insertApp(
                     entity.copy(
-                        lastKnownDexStatus = state?.status ?: mode,
+                        lastKnownDexStatus = state?.status ?: "unknown",
                         lastKnownDexReason = state?.reason ?: "cmdline",
                         lastCompilationTimestamp = now
                     )
@@ -242,7 +243,7 @@ class AppRepository(
             }
             Result.success(Unit)
         } else {
-            Result.failure(result.exceptionOrNull() ?: Exception("Failed to optimize $packageName. Check Shizuku permissions."))
+            Result.failure(result.exceptionOrNull()!!)
         }
     }
 }

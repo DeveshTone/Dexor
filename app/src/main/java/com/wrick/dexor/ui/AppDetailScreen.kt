@@ -1,6 +1,5 @@
 ﻿package com.wrick.dexor.ui
 
-import android.graphics.Bitmap
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
@@ -19,17 +18,15 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import com.wrick.dexor.R
 import com.wrick.dexor.model.AppInfo
-import com.wrick.dexor.model.COMPILE_MODES
+import com.wrick.dexor.model.CompileMode
+import androidx.compose.runtime.saveable.rememberSaveable
 import com.wrick.dexor.model.InstallSource
 import com.wrick.dexor.ui.theme.DexorCodeFont
 import com.wrick.dexor.ui.theme.DexorDimensions
@@ -48,127 +45,32 @@ fun AppDetailScreen(
     isShizukuReady: Boolean = true,
     onRequestPermission: () -> Unit = {},
     onBack: () -> Unit,
-    onCompile: (String) -> Unit,
+    onCompile: (CompileMode) -> Unit,
     showBackButton: Boolean = true
 ) {
     // Intercept back navigation so back gesture always takes the user back to the list
     BackHandler(onBack = onBack)
 
     val context = LocalContext.current
-    var selectedModeId by remember { mutableStateOf("space") }
-    var showFilterDialog by remember { mutableStateOf(false) }
+    var selectedMode by rememberSaveable(app.packageName) { mutableStateOf(CompileMode.DEFAULT) }
+    var showFilterDialog by rememberSaveable { mutableStateOf(false) }
 
-    // Centered popup dialog with clean contained layout and fixed Cancel button padding
     if (showFilterDialog) {
-        Dialog(
+        AlertDialog(
             onDismissRequest = { showFilterDialog = false },
-            properties = DialogProperties(
-                usePlatformDefaultWidth = false,
-                dismissOnBackPress = true,
-                dismissOnClickOutside = true
-            )
-        ) {
-            Surface(
-                modifier = Modifier
-                    .fillMaxWidth(0.9f)
-                    .wrapContentHeight(),
-                shape = RoundedCornerShape(24.dp),
-                color = Color(0xFF131720),
-                tonalElevation = 16.dp
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 20.dp, vertical = 24.dp)
-                ) {
-                    Text(
-                        "Select Compiler Filter",
-                        style = MaterialTheme.typography.titleLarge,
-                        color = Color.White
-                    )
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        "Choose an ART compilation mode for ${app.name}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = Color(0xFF90A4AE)
-                    )
-                    Spacer(Modifier.height(16.dp))
-
-                    COMPILE_MODES.forEach { mode ->
-                        val isSelected = selectedModeId == mode.id
-                        Surface(
-                            onClick = {
-                                selectedModeId = mode.id
-                                showFilterDialog = false
-                            },
-                            color = if (isSelected) Color(0xFF1E293B) else Color.Transparent,
-                            shape = RoundedCornerShape(DexorDimensions.cornerMedium),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .defaultMinSize(minHeight = DexorDimensions.minTouchTarget)
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                RadioButton(
-                                    selected = isSelected,
-                                    onClick = {
-                                        selectedModeId = mode.id
-                                        showFilterDialog = false
-                                    },
-                                    colors = RadioButtonDefaults.colors(selectedColor = Color(0xFF90CAF9))
-                                )
-                                Spacer(Modifier.width(8.dp))
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Text(
-                                            mode.label,
-                                            style = MaterialTheme.typography.titleMedium,
-                                            color = Color.White
-                                        )
-                                        Spacer(Modifier.width(8.dp))
-                                        Text(
-                                            "~${mode.estimatedSecondsPerApp}s",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = Color(0xFF78909C)
-                                        )
-                                    }
-                                    Spacer(Modifier.height(2.dp))
-                                    Text(
-                                        mode.description,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = Color(0xFF90A4AE)
-                                    )
-                                }
-                            }
-                        }
-                    }
-
-                    Spacer(Modifier.height(16.dp))
-
-                    // Cancel button fully aligned and inside dialog bounds
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.End
-                    ) {
-                        TextButton(
-                            onClick = { showFilterDialog = false },
-                            shape = RoundedCornerShape(DexorDimensions.cornerSmall)
-                        ) {
-                            Text(
-                                "Cancel",
-                                color = Color(0xFF90CAF9),
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                        }
-                    }
+            title = { Text(stringResource(R.string.select_filter)) },
+            text = {
+                CompileModeList(selectedMode) { mode ->
+                    selectedMode = mode
+                    showFilterDialog = false
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showFilterDialog = false }) {
+                    Text(stringResource(R.string.cancel))
                 }
             }
-        }
+        )
     }
 
     Scaffold(
@@ -185,7 +87,7 @@ fun AppDetailScreen(
                             text = app.packageName,
                             maxLines = 1,
                             style = MaterialTheme.typography.bodySmall.copy(fontFamily = DexorCodeFont),
-                            color = Color(0xFF90A4AE)
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 },
@@ -195,20 +97,20 @@ fun AppDetailScreen(
                             onClick = onBack,
                             modifier = Modifier.size(DexorDimensions.minTouchTarget)
                         ) {
-                            Icon(Icons.Default.ArrowBack, contentDescription = "Back")
+                            Icon(Icons.Default.ArrowBack, contentDescription = stringResource(R.string.back))
                         }
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Color(0xFF0F1115),
-                    titleContentColor = Color.White,
-                    navigationIconContentColor = Color.White
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    titleContentColor = MaterialTheme.colorScheme.onSurface,
+                    navigationIconContentColor = MaterialTheme.colorScheme.onSurface
                 )
             )
         },
         bottomBar = {
             Surface(
-                color = Color(0xFF131720),
+                color = MaterialTheme.colorScheme.surfaceContainer,
                 tonalElevation = 8.dp
             ) {
                 Row(
@@ -216,38 +118,38 @@ fun AppDetailScreen(
                         .fillMaxWidth()
                         .navigationBarsPadding()
                         .padding(DexorDimensions.spaceDefault),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    horizontalArrangement = Arrangement.spacedBy(DexorDimensions.spaceSmall),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     // Only bottom-left compiler filter option kept
                     Surface(
                         onClick = { showFilterDialog = true },
-                        color = Color(0xFF1A2130),
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
                         shape = RoundedCornerShape(DexorDimensions.cornerMedium),
-                        modifier = Modifier.defaultMinSize(minHeight = DexorDimensions.minTouchTarget)
+                        modifier = Modifier.weight(1f).defaultMinSize(minHeight = DexorDimensions.minTouchTarget)
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Column {
+                            Column(Modifier.weight(1f)) {
                                 Text(
-                                    "Selected Filter",
+                                    stringResource(R.string.selected_filter),
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = Color(0xFF90A4AE)
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                                 Text(
-                                    selectedModeId,
+                                    selectedMode.id,
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold,
-                                    color = Color(0xFF90CAF9)
+                                    color = MaterialTheme.colorScheme.primary
                                 )
                             }
                             Spacer(Modifier.width(8.dp))
                             Icon(
                                 Icons.Default.ArrowDropDown,
-                                contentDescription = "Change Filter",
-                                tint = Color(0xFF90CAF9)
+                                contentDescription = stringResource(R.string.change_filter),
+                                tint = MaterialTheme.colorScheme.primary
                             )
                         }
                     }
@@ -257,24 +159,25 @@ fun AppDetailScreen(
                             if (!isShizukuReady) {
                                 onRequestPermission()
                             } else {
-                                onCompile(selectedModeId)
+                                onCompile(selectedMode)
                             }
                         },
                         enabled = !isCompiling,
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = if (isShizukuReady) Color(0xFF2196F3) else Color(0xFFE65100)
+                            containerColor = if (isShizukuReady) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondary
                         ),
                         shape = RoundedCornerShape(DexorDimensions.cornerMedium),
-                        modifier = Modifier.defaultMinSize(minHeight = DexorDimensions.minTouchTarget)
+                        modifier = Modifier.weight(1f).defaultMinSize(minHeight = DexorDimensions.minTouchTarget)
                     ) {
                         if (isCompiling) {
                             CircularProgressIndicator(
                                 modifier = Modifier.size(DexorDimensions.iconSizeSmall),
-                                color = Color.White,
+                                color = LocalContentColor.current,
                                 strokeWidth = 2.dp
                             )
                             Spacer(Modifier.width(DexorDimensions.spaceSmall))
-                            Text("Optimizing...")
+                            Text(stringResource(R.string.optimizing))
                         } else if (!isShizukuReady) {
                             Icon(
                                 Icons.Default.Info,
@@ -282,7 +185,7 @@ fun AppDetailScreen(
                                 modifier = Modifier.size(DexorDimensions.iconSizeSmall)
                             )
                             Spacer(Modifier.width(DexorDimensions.spaceExtraSmall))
-                            Text("Grant Permission")
+                            Text(stringResource(R.string.grant_permission))
                         } else {
                             Icon(
                                 Icons.Default.PlayArrow,
@@ -290,13 +193,13 @@ fun AppDetailScreen(
                                 modifier = Modifier.size(DexorDimensions.iconSizeSmall)
                             )
                             Spacer(Modifier.width(DexorDimensions.spaceExtraSmall))
-                            Text("Apply Mode")
+                            Text(stringResource(R.string.apply_mode))
                         }
                     }
                 }
             }
         },
-        containerColor = Color(0xFF090A0C)
+        containerColor = MaterialTheme.colorScheme.background
     ) { padding ->
         Column(
             modifier = Modifier
@@ -308,7 +211,7 @@ fun AppDetailScreen(
         ) {
             // Header Info Card
             Surface(
-                color = Color(0xFF131720),
+                color = MaterialTheme.colorScheme.surfaceContainer,
                 shape = RoundedCornerShape(DexorDimensions.cornerLarge),
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -319,7 +222,7 @@ fun AppDetailScreen(
                     ) {
                         Surface(
                             shape = RoundedCornerShape(DexorDimensions.cornerSmall),
-                            color = Color(0xFF1E2433),
+                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
                             modifier = Modifier.size(DexorDimensions.appIconSizeDetail)
                         ) {
                             AsyncImage(
@@ -336,19 +239,19 @@ fun AppDetailScreen(
                             Text(
                                 app.name,
                                 style = MaterialTheme.typography.titleLarge,
-                                color = Color.White
+                                color = MaterialTheme.colorScheme.onSurface
                             )
                             Spacer(Modifier.height(DexorDimensions.spaceExtraSmall))
                             Text(
                                 app.packageName,
                                 style = MaterialTheme.typography.bodySmall.copy(fontFamily = DexorCodeFont),
-                                color = Color(0xFF90A4AE)
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
 
                         if (app.source == InstallSource.GOOGLE_PLAY) {
                             Surface(
-                                color = Color(0xFF1B2838),
+                                color = MaterialTheme.colorScheme.surfaceContainerHigh,
                                 shape = RoundedCornerShape(DexorDimensions.cornerSmall)
                             ) {
                                 Row(
@@ -364,7 +267,7 @@ fun AppDetailScreen(
                                     Text(
                                         text = "Google Play",
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = Color(0xFFECEFF1)
+                                        color = MaterialTheme.colorScheme.onSurface
                                     )
                                 }
                             }
@@ -377,7 +280,7 @@ fun AppDetailScreen(
                                 shape = RoundedCornerShape(DexorDimensions.cornerSmall)
                             ) {
                                 Text(
-                                    text = if (app.source == InstallSource.SYSTEM) "System" else "User",
+                                    text = if (app.source == InstallSource.SYSTEM) stringResource(R.string.system) else stringResource(R.string.user),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = Color.White,
                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
@@ -387,7 +290,7 @@ fun AppDetailScreen(
                     }
 
                     Spacer(Modifier.height(DexorDimensions.spaceMedium))
-                    Divider(color = Color(0xFF1E2430))
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     Spacer(Modifier.height(DexorDimensions.spaceMedium))
 
                     // Live Metrics Badges: DEX Filter & Trigger Reason
@@ -396,21 +299,14 @@ fun AppDetailScreen(
                         horizontalArrangement = Arrangement.spacedBy(DexorDimensions.spaceMedium)
                     ) {
                         MetricCard(
-                            label = "DEX FILTER",
-                            value = app.dexStatus,
-                            color = when (app.dexStatus.lowercase()) {
-                                "speed", "speed-profile" -> Color(0xFF2E7D32)
-                                "everything" -> Color(0xFF1565C0)
-                                "space" -> Color(0xFFF57F17)
-                                "verify" -> Color(0xFFE65100)
-                                "run-from-apk", "interpret-only" -> Color(0xFFC62828)
-                                else -> Color(0xFF455A64)
-                            },
+                            label = stringResource(R.string.dex_filter),
+                            value = displayValue(app.dexStatus),
+                            color = statusColor(app.dexStatus),
                             modifier = Modifier.weight(1f)
                         )
                         MetricCard(
-                            label = "TRIGGER REASON",
-                            value = app.dexReason,
+                            label = stringResource(R.string.trigger_reason),
+                            value = displayValue(app.dexReason),
                             color = Color(0xFF263238),
                             modifier = Modifier.weight(1f)
                         )
@@ -420,7 +316,7 @@ fun AppDetailScreen(
 
             // Technical Specs Card
             Surface(
-                color = Color(0xFF131720),
+                color = MaterialTheme.colorScheme.surfaceContainer,
                 shape = RoundedCornerShape(DexorDimensions.cornerLarge),
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -429,16 +325,16 @@ fun AppDetailScreen(
                     verticalArrangement = Arrangement.spacedBy(DexorDimensions.spaceMedium)
                 ) {
                     Text(
-                        "Package Information & File Paths",
+                        stringResource(R.string.info_paths),
                         style = MaterialTheme.typography.titleMedium,
-                        color = Color(0xFF90CAF9)
+                        color = MaterialTheme.colorScheme.primary
                     )
 
-                    SpecRow("Version", "${app.versionName} (${app.versionCode})")
-                    SpecRow("Target / Min SDK", "Android ${app.targetSdk} (API ${app.targetSdk}) / Min ${app.minSdk ?: "N/A"}")
-                    SpecRow("Last Updated", formatDetailTime(app.lastUpdateTime))
-                    SpecRow("APK Source Path", app.codePath ?: "Unknown", isMonospace = true)
-                    SpecRow("Private Data Dir", app.dataDir ?: "Unknown", isMonospace = true)
+                    SpecRow(stringResource(R.string.version), "${displayValue(app.versionName)} (${app.versionCode})")
+                    SpecRow(stringResource(R.string.sdk), "${app.targetSdk} / ${app.minSdk ?: stringResource(R.string.unavailable)}")
+                    SpecRow(stringResource(R.string.updated), formatDetailTime(app.lastUpdateTime))
+                    SpecRow(stringResource(R.string.apk_path), app.codePath ?: stringResource(R.string.unknown), isMonospace = true)
+                    SpecRow(stringResource(R.string.data_dir), app.dataDir ?: stringResource(R.string.unknown), isMonospace = true)
                 }
             }
         }
@@ -463,7 +359,7 @@ private fun MetricCard(label: String, value: String, color: Color, modifier: Mod
             Text(
                 label,
                 style = MaterialTheme.typography.labelSmall,
-                color = Color(0xFFCFD8DC),
+                color = Color.White,
                 maxLines = 1
             )
             Spacer(Modifier.height(DexorDimensions.spaceExtraSmall))
@@ -484,13 +380,13 @@ private fun SpecRow(label: String, value: String, isMonospace: Boolean = false) 
         Text(
             label,
             style = MaterialTheme.typography.labelSmall,
-            color = Color(0xFF78909C)
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Text(
             text = value,
             style = if (isMonospace) MaterialTheme.typography.bodySmall.copy(fontFamily = DexorCodeFont)
                     else MaterialTheme.typography.bodyMedium,
-            color = Color(0xFFECEFF1)
+            color = MaterialTheme.colorScheme.onSurface
         )
     }
 }

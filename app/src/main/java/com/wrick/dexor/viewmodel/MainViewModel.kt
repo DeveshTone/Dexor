@@ -1,9 +1,14 @@
 package com.wrick.dexor.viewmodel
 
 import android.app.Application
+import android.content.Context
+import androidx.core.content.edit
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.wrick.dexor.R
 import com.wrick.dexor.db.AppDatabase
+import com.wrick.dexor.model.BatchProgress
+import com.wrick.dexor.model.CompileMode
 import com.wrick.dexor.model.AppFilter
 import com.wrick.dexor.model.AppInfo
 import com.wrick.dexor.model.InstallSource
@@ -11,6 +16,7 @@ import com.wrick.dexor.model.ShizukuState
 import com.wrick.dexor.model.SortMode
 import com.wrick.dexor.repository.AppRepository
 import com.wrick.dexor.shizuku.ShizukuHelper
+import com.wrick.dexor.ui.theme.ThemeMode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -25,6 +31,7 @@ import kotlinx.coroutines.launch
 
 class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val repository: AppRepository
+    private val resources get() = getApplication<Application>().resources
 
     init {
         val dao = AppDatabase.getDatabase(application).appDao()
@@ -99,6 +106,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         .stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
 
     // --- UI state ---
+    private val preferences = application.getSharedPreferences("appearance", Context.MODE_PRIVATE)
+    private val _themeMode = MutableStateFlow(
+        ThemeMode.valueOf(preferences.getString("theme", ThemeMode.SYSTEM.name)!!)
+    )
+    val themeMode = _themeMode.asStateFlow()
+
+    fun setThemeMode(mode: ThemeMode) {
+        _themeMode.value = mode
+        preferences.edit { putString("theme", mode.name) }
+    }
+
     private val _isLoading = MutableStateFlow(false)
     val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
 
@@ -111,8 +129,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _isSelectionMode = MutableStateFlow(false)
     val isSelectionMode: StateFlow<Boolean> = _isSelectionMode.asStateFlow()
 
-    private val _batchProgress = MutableStateFlow<Triple<Int, Int, String>?>(null)
-    val batchProgress: StateFlow<Triple<Int, Int, String>?> = _batchProgress.asStateFlow()
+    private val _batchProgress = MutableStateFlow<BatchProgress?>(null)
+    val batchProgress: StateFlow<BatchProgress?> = _batchProgress.asStateFlow()
 
     private val _snackMessage = MutableStateFlow<String?>(null)
     val snackMessage: StateFlow<String?> = _snackMessage.asStateFlow()
@@ -189,7 +207,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             try {
                 _allApps.value = repository.getInstalledApps()
             } catch (e: Exception) {
-                _snackMessage.value = "Error loading apps: ${e.message}"
+                _snackMessage.value = resources.getString(R.string.load_error, e.message)
             } finally {
                 _isLoading.value = false
             }
@@ -204,9 +222,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             try {
                 val apps = repository.getInstalledApps()
                 _allApps.value = apps
-                _snackMessage.value = "Refreshed ${apps.size} packages"
+                _snackMessage.value = resources.getString(R.string.refreshed, apps.size)
             } catch (e: Exception) {
-                _snackMessage.value = "Refresh failed: ${e.message}"
+                _snackMessage.value = resources.getString(R.string.refresh_failed, e.message)
             } finally {
                 _isLoading.value = false
             }
@@ -239,16 +257,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun deselectAll() { _selectedApps.value = emptySet(); _isSelectionMode.value = false }
 
     // --- Compilation ---
-    fun compileApp(packageName: String, mode: String) {
+    fun compileApp(packageName: String, mode: CompileMode) {
         if (!ShizukuHelper.isShizukuAvailable() || !ShizukuHelper.hasPermission()) {
-            _snackMessage.value = "Shizuku permission required to apply mode"
+            _snackMessage.value = resources.getString(R.string.permission_required)
             _showSettingsDialog.value = true
             return
         }
 
         viewModelScope.launch {
             _isCompilingDetail.value = true
-            _snackMessage.value = "Optimizing $packageName ($mode)..."
+            _snackMessage.value = resources.getString(R.string.optimizing_package, packageName, mode.id)
             val result = repository.compileApp(packageName, mode)
 
             val target = _allApps.value.find { it.packageName == packageName }
@@ -261,16 +279,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
 
             _snackMessage.value = result.fold(
-                onSuccess = { "$packageName optimized ($mode)" },
-                onFailure = { "Failed: ${it.message}" }
+                onSuccess = { resources.getString(R.string.compile_complete, packageName, mode.id) },
+                onFailure = { resources.getString(R.string.compile_failed, it.message) }
             )
             _isCompilingDetail.value = false
         }
     }
 
-    fun compileBatch(mode: String) {
+    fun compileBatch(mode: CompileMode) {
         if (!ShizukuHelper.isShizukuAvailable() || !ShizukuHelper.hasPermission()) {
-            _snackMessage.value = "Shizuku permission required to apply mode"
+            _snackMessage.value = resources.getString(R.string.permission_required)
             _showSettingsDialog.value = true
             return
         }
@@ -282,7 +300,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             var fail = 0
 
             for ((i, pkg) in pkgs.withIndex()) {
-                _batchProgress.value = Triple(i + 1, pkgs.size, pkg)
+                _batchProgress.value = BatchProgress(i, pkgs.size, pkg, mode)
                 val result = repository.compileApp(pkg, mode)
                 if (result.isSuccess) ok++ else fail++
             }
@@ -290,7 +308,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             _batchProgress.value = null
             _isSelectionMode.value = false
             _selectedApps.value = emptySet()
-            _snackMessage.value = "Batch complete: $ok optimized, $fail failed"
+            _snackMessage.value = resources.getString(R.string.batch_complete, ok, fail)
             _allApps.value = repository.getInstalledApps()
         }
     }

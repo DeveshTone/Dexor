@@ -33,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -41,7 +42,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.wrick.dexor.R
 import com.wrick.dexor.model.AppInfo
-import com.wrick.dexor.model.COMPILE_MODES
 import com.wrick.dexor.model.InstallSource
 import com.wrick.dexor.model.ShizukuState
 import com.wrick.dexor.model.SortMode
@@ -96,110 +96,118 @@ fun MainScreen(
     val isTwoPane = windowSizeClass != null &&
             (windowSizeClass.widthSizeClass == WindowWidthSizeClass.Expanded)
 
-    if (isTwoPane) {
-        TwoPaneLayout(
-            viewModel = viewModel,
-            isLoading = isLoading,
-            isSelectionMode = isSelectionMode,
-            selectedApps = selectedApps,
-            detailApp = detailApp,
-            isCompilingDetail = isCompilingDetail,
-            shizukuState = shizukuState,
-            currentSort = currentSort,
-            searchQuery = searchQuery,
-            userListState = userListState,
-            sysListState = sysListState,
-            pagerState = pagerState,
-            showSearch = showSearch,
-            onToggleSearch = { showSearch = !showSearch },
-            showSortMenu = showSortMenu,
-            onToggleSortMenu = { showSortMenu = it },
-            onOpenBatch = { showBatchSheet = true },
-            showSettings = showSettingsDialog,
-            onCloseSettings = { viewModel.closeSettingsDialog() }
-        )
-    } else {
-        // Cache the active detail app reference so the outgoing exit transition always renders AppDetailScreen
-        var activeDetailApp by remember { mutableStateOf(detailApp) }
-        LaunchedEffect(detailApp) {
-            if (detailApp != null) {
-                activeDetailApp = detailApp
+    Box(Modifier.fillMaxSize()) {
+        if (isTwoPane) {
+            TwoPaneLayout(
+                viewModel = viewModel,
+                isLoading = isLoading,
+                isSelectionMode = isSelectionMode,
+                selectedApps = selectedApps,
+                detailApp = detailApp,
+                isCompilingDetail = isCompilingDetail,
+                shizukuState = shizukuState,
+                currentSort = currentSort,
+                searchQuery = searchQuery,
+                userListState = userListState,
+                sysListState = sysListState,
+                pagerState = pagerState,
+                showSearch = showSearch,
+                onToggleSearch = { showSearch = !showSearch },
+                showSortMenu = showSortMenu,
+                onToggleSortMenu = { showSortMenu = it },
+                onOpenBatch = { showBatchSheet = true },
+                showSettings = showSettingsDialog,
+                onCloseSettings = { viewModel.closeSettingsDialog() }
+            )
+        } else {
+            // Cache the active detail app reference so the outgoing exit transition always renders AppDetailScreen
+            var activeDetailApp by remember { mutableStateOf(detailApp) }
+            LaunchedEffect(detailApp) {
+                if (detailApp != null) {
+                    activeDetailApp = detailApp
+                }
             }
-        }
 
-        val screenState = when {
-            showSettingsDialog -> "SETTINGS"
-            detailApp != null -> "DETAIL"
-            else -> "LIST"
-        }
+            val screenState = when {
+                showSettingsDialog -> "SETTINGS"
+                detailApp != null -> "DETAIL"
+                else -> "LIST"
+            }
 
-        AnimatedContent(
-            targetState = screenState,
-            transitionSpec = {
-                if (targetState == "SETTINGS" || targetState == "DETAIL") {
-                    (slideInHorizontally(initialOffsetX = { it }) + fadeIn())
-                        .togetherWith(slideOutHorizontally(targetOffsetX = { -it / 3 }) + fadeOut())
-                } else {
-                    (slideInHorizontally(initialOffsetX = { -it / 3 }) + fadeIn())
-                        .togetherWith(slideOutHorizontally(targetOffsetX = { it }) + fadeOut())
-                }
-            },
-            label = "ScreenTransition"
-        ) { state ->
-            when (state) {
-                "SETTINGS" -> {
-                    SettingsScreen(
-                        shizukuState = shizukuState,
-                        onRequestPermission = { viewModel.requestShizukuPermission() },
-                        onRefreshShizuku = { viewModel.refreshShizukuState() },
-                        onBack = { viewModel.closeSettingsDialog() }
-                    )
-                }
-                "DETAIL" -> {
-                    val appToShow = detailApp ?: activeDetailApp
-                    if (appToShow != null) {
-                        AppDetailScreen(
-                            app = appToShow,
-                            isCompiling = isCompilingDetail,
-                            isShizukuReady = shizukuState == ShizukuState.READY,
+            AnimatedContent(
+                targetState = screenState,
+                transitionSpec = {
+                    if (targetState == "SETTINGS" || targetState == "DETAIL") {
+                        (slideInHorizontally(initialOffsetX = { it }) + fadeIn())
+                            .togetherWith(slideOutHorizontally(targetOffsetX = { -it / 3 }) + fadeOut())
+                    } else {
+                        (slideInHorizontally(initialOffsetX = { -it / 3 }) + fadeIn())
+                            .togetherWith(slideOutHorizontally(targetOffsetX = { it }) + fadeOut())
+                    }
+                },
+                label = "ScreenTransition"
+            ) { state ->
+                when (state) {
+                    "SETTINGS" -> {
+                        SettingsScreen(
+                            themeMode = viewModel.themeMode.collectAsState().value,
+                            onThemeChange = viewModel::setThemeMode,
+                            shizukuState = shizukuState,
                             onRequestPermission = { viewModel.requestShizukuPermission() },
-                            onBack = { viewModel.closeAppDetail() },
-                            onCompile = { mode -> viewModel.compileApp(appToShow.packageName, mode) },
-                            showBackButton = true
+                            onRefreshShizuku = { viewModel.refreshShizukuState() },
+                            onBack = { viewModel.closeSettingsDialog() }
+                        )
+                    }
+                    "DETAIL" -> {
+                        val appToShow = detailApp ?: activeDetailApp
+                        if (appToShow != null) {
+                            AppDetailScreen(
+                                app = appToShow,
+                                isCompiling = isCompilingDetail,
+                                isShizukuReady = shizukuState == ShizukuState.READY,
+                                onRequestPermission = { viewModel.requestShizukuPermission() },
+                                onBack = { viewModel.closeAppDetail() },
+                                onCompile = { mode -> viewModel.compileApp(appToShow.packageName, mode) },
+                                showBackButton = true
+                            )
+                        }
+                    }
+                    else -> {
+                        SinglePaneList(
+                            viewModel = viewModel,
+                            isLoading = isLoading,
+                            isSelectionMode = isSelectionMode,
+                            selectedApps = selectedApps,
+                            shizukuState = shizukuState,
+                            currentSort = currentSort,
+                            searchQuery = searchQuery,
+                            userListState = userListState,
+                            sysListState = sysListState,
+                            pagerState = pagerState,
+                            onOpenDetailWithOrigin = { app, originPage ->
+                                detailOriginPage = originPage
+                                viewModel.openAppDetail(app)
+                            },
+                            showSearch = showSearch,
+                            onToggleSearch = { showSearch = !showSearch },
+                            showSortMenu = showSortMenu,
+                            onToggleSortMenu = { showSortMenu = it },
+                            onOpenBatch = { showBatchSheet = true }
                         )
                     }
                 }
-                else -> {
-                    SinglePaneList(
-                        viewModel = viewModel,
-                        isLoading = isLoading,
-                        isSelectionMode = isSelectionMode,
-                        selectedApps = selectedApps,
-                        shizukuState = shizukuState,
-                        currentSort = currentSort,
-                        searchQuery = searchQuery,
-                        userListState = userListState,
-                        sysListState = sysListState,
-                        pagerState = pagerState,
-                        onOpenDetailWithOrigin = { app, originPage ->
-                            detailOriginPage = originPage
-                            viewModel.openAppDetail(app)
-                        },
-                        showSearch = showSearch,
-                        onToggleSearch = { showSearch = !showSearch },
-                        showSortMenu = showSortMenu,
-                        onToggleSortMenu = { showSortMenu = it },
-                        onOpenBatch = { showBatchSheet = true }
-                    )
-                }
             }
         }
+
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 88.dp)
+        )
     }
 
     // --- Batch Modal Bottom Sheet ---
     if (showBatchSheet) {
         CompilationBottomSheet(
-            appName = null,
             batchCount = selectedApps.size,
             onDismissRequest = { showBatchSheet = false },
             onCompileModeSelected = { mode ->
@@ -210,39 +218,35 @@ fun MainScreen(
     }
 
     // --- Batch progress dialog ---
-    if (batchProgress != null) {
-        val (current, total, pkg) = batchProgress!!
-        val modeEst = COMPILE_MODES.firstOrNull()?.estimatedSecondsPerApp ?: 15
-        val remaining = (total - current) * modeEst
-
+    batchProgress?.let { progress ->
         AlertDialog(
             onDismissRequest = { },
-            title = { Text("Batch Optimization in Progress", style = MaterialTheme.typography.titleLarge) },
+            title = { Text(stringResource(R.string.batch_progress), style = MaterialTheme.typography.titleLarge) },
             text = {
                 Column {
                     Text(
-                        "$current of $total completed",
+                        stringResource(R.string.batch_completed, progress.completed, progress.total),
                         style = MaterialTheme.typography.titleMedium,
-                        color = Color.White
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                     Spacer(Modifier.height(4.dp))
-                    Text(pkg, style = MaterialTheme.typography.bodySmall, color = Color(0xFF90A4AE))
+                    Text(progress.packageName, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(Modifier.height(10.dp))
                     LinearProgressIndicator(
-                        progress = current.toFloat() / total.toFloat(),
+                        progress = { progress.completed.toFloat() / progress.total },
                         modifier = Modifier.fillMaxWidth(),
-                        color = Color(0xFF2196F3)
+                        color = MaterialTheme.colorScheme.primary
                     )
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        "Estimated remaining: ~${remaining}s",
+                        stringResource(R.string.batch_remaining, progress.mode.id, progress.remainingSeconds),
                         style = MaterialTheme.typography.bodySmall,
-                        color = Color(0xFF78909C)
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             },
             confirmButton = {},
-            containerColor = Color(0xFF131720)
+            containerColor = MaterialTheme.colorScheme.surfaceContainer
         )
     }
 }
@@ -296,14 +300,14 @@ private fun SinglePaneList(
             TopAppBar(
                 title = {
                     if (isSelectionMode) {
-                        Text("${selectedApps.size} Selected", style = MaterialTheme.typography.titleLarge)
+                        Text(stringResource(R.string.selection_count, selectedApps.size), style = MaterialTheme.typography.titleLarge)
                     } else {
                         Text(
                             "DEXOR",
                             fontSize = 20.sp,
                             fontWeight = FontWeight.Bold,
                             letterSpacing = 2.sp,
-                            color = Color(0xFFECEFF1),
+                            color = MaterialTheme.colorScheme.onSurface,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -315,7 +319,7 @@ private fun SinglePaneList(
                             onClick = { viewModel.deselectAll() },
                             modifier = Modifier.size(DexorDimensions.minTouchTarget)
                         ) {
-                            Icon(Icons.Default.Close, "Cancel")
+                            Icon(Icons.Default.Close, stringResource(R.string.cancel))
                         }
                     }
                 },
@@ -325,7 +329,7 @@ private fun SinglePaneList(
                             onClick = onToggleSearch,
                             modifier = Modifier.size(DexorDimensions.minTouchTarget)
                         ) {
-                            Icon(Icons.Default.Search, "Search")
+                            Icon(Icons.Default.Search, stringResource(R.string.search))
                         }
 
                         // Sort dropdown
@@ -336,8 +340,8 @@ private fun SinglePaneList(
                             ) {
                                 Icon(
                                     painter = painterResource(id = R.drawable.ic_sort),
-                                    contentDescription = "Sort Options",
-                                    tint = Color(0xFFECEFF1),
+                                    contentDescription = stringResource(R.string.sort),
+                                    tint = MaterialTheme.colorScheme.onSurface,
                                     modifier = Modifier.size(20.dp)
                                 )
                             }
@@ -350,11 +354,11 @@ private fun SinglePaneList(
                                         text = {
                                             Text(
                                                 when (mode) {
-                                                    SortMode.NAME -> "Sort by Name"
-                                                    SortMode.DEX_STATUS -> "Sort by DEX Status"
-                                                    SortMode.SOURCE -> "Sort by Source"
+                                                    SortMode.NAME -> stringResource(R.string.sort_name)
+                                                    SortMode.DEX_STATUS -> stringResource(R.string.sort_dex)
+                                                    SortMode.SOURCE -> stringResource(R.string.sort_source)
                                                 },
-                                                color = if (currentSort == mode) Color(0xFF90CAF9) else Color.White,
+                                                color = if (currentSort == mode) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                                                 fontWeight = if (currentSort == mode) FontWeight.Bold else FontWeight.Normal
                                             )
                                         },
@@ -372,7 +376,7 @@ private fun SinglePaneList(
                             onClick = { viewModel.openSettingsDialog() },
                             modifier = Modifier.size(DexorDimensions.minTouchTarget)
                         ) {
-                            Icon(Icons.Default.Settings, contentDescription = "Settings & About")
+                            Icon(Icons.Default.Settings, contentDescription = stringResource(R.string.settings))
                         }
 
                         // Fast Scan Refresh with smooth rotating feedback
@@ -383,11 +387,11 @@ private fun SinglePaneList(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Refresh,
-                                contentDescription = "Refresh",
+                                contentDescription = stringResource(R.string.refresh),
                                 modifier = Modifier.graphicsLayer {
                                     rotationZ = if (isLoading) refreshRotation else 0f
                                 },
-                                tint = if (isLoading) Color(0xFF90CAF9) else Color.White
+                                tint = if (isLoading) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
                             )
                         }
                     } else {
@@ -398,22 +402,22 @@ private fun SinglePaneList(
                             },
                             modifier = Modifier.defaultMinSize(minHeight = DexorDimensions.minTouchTarget)
                         ) {
-                            Text("All", color = Color(0xFF90CAF9), style = MaterialTheme.typography.labelLarge)
+                            Text(stringResource(R.string.all), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
                         }
                     }
                 },
                 windowInsets = TopAppBarDefaults.windowInsets,
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Color(0xFF0F1115),
-                    titleContentColor = Color.White,
-                    actionIconContentColor = Color.White
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    titleContentColor = MaterialTheme.colorScheme.onSurface,
+                    actionIconContentColor = MaterialTheme.colorScheme.onSurface
                 )
             )
         },
         bottomBar = {
             if (isSelectionMode && selectedApps.isNotEmpty()) {
                 Surface(
-                    color = Color(0xFF131720),
+                    color = MaterialTheme.colorScheme.surfaceContainer,
                     tonalElevation = 8.dp
                 ) {
                     Button(
@@ -423,10 +427,10 @@ private fun SinglePaneList(
                             .navigationBarsPadding()
                             .padding(DexorDimensions.spaceDefault)
                             .defaultMinSize(minHeight = DexorDimensions.minTouchTarget),
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2196F3)),
+                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
                         shape = RoundedCornerShape(DexorDimensions.cornerMedium)
                     ) {
-                        Text("Batch Optimize (${selectedApps.size} apps)", style = MaterialTheme.typography.titleMedium)
+                        Text(stringResource(R.string.batch_title, selectedApps.size), style = MaterialTheme.typography.titleMedium)
                     }
                 }
             }
@@ -449,19 +453,19 @@ private fun SinglePaneList(
                     },
                     modifier = Modifier.size(40.dp),
                     shape = CircleShape,
-                    containerColor = Color(0xFF2196F3),
-                    contentColor = Color.White
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary
                 ) {
                     Icon(
                         Icons.Default.KeyboardArrowUp,
-                        contentDescription = "Scroll to top",
+                        contentDescription = stringResource(R.string.scroll_top),
                         modifier = Modifier.size(22.dp)
                     )
                 }
             }
         },
         floatingActionButtonPosition = FabPosition.End,
-        containerColor = Color(0xFF090A0C)
+        containerColor = MaterialTheme.colorScheme.background
     ) { padding ->
         Column(
             modifier = Modifier
@@ -478,7 +482,7 @@ private fun SinglePaneList(
             if (isLoading) {
                 LinearProgressIndicator(
                     modifier = Modifier.fillMaxWidth().height(2.dp),
-                    color = Color(0xFF2196F3),
+                    color = MaterialTheme.colorScheme.primary,
                     trackColor = Color.Transparent
                 )
             }
@@ -491,20 +495,20 @@ private fun SinglePaneList(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = DexorDimensions.spaceDefault, vertical = 6.dp),
-                    placeholder = { Text("Search by name or package...") },
+                    placeholder = { Text(stringResource(R.string.search_hint)) },
                     singleLine = true,
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedTextColor = Color.White,
-                        unfocusedTextColor = Color.White,
-                        focusedBorderColor = Color(0xFF2196F3),
-                        unfocusedBorderColor = Color(0xFF263238),
-                        focusedContainerColor = Color(0xFF131720),
-                        unfocusedContainerColor = Color(0xFF131720)
+                        focusedTextColor = MaterialTheme.colorScheme.onSurface,
+                        unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+                        focusedBorderColor = MaterialTheme.colorScheme.primary,
+                        unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+                        focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer
                     ),
                     trailingIcon = {
                         if (searchQuery.isNotEmpty()) {
                             IconButton(onClick = { viewModel.setSearchQuery("") }) {
-                                Icon(Icons.Default.Close, "Clear", tint = Color.White)
+                                Icon(Icons.Default.Close, stringResource(R.string.clear), tint = MaterialTheme.colorScheme.onSurface)
                             }
                         }
                     }
@@ -513,7 +517,7 @@ private fun SinglePaneList(
 
             // Material Design 3 Style Rounded & Coloured Header for User & System
             Surface(
-                color = Color(0xFF0F1115),
+                color = MaterialTheme.colorScheme.surface,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
@@ -523,15 +527,15 @@ private fun SinglePaneList(
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     val tabItems = listOf(
-                        Pair("User Apps", userList.size),
-                        Pair("System Apps", sysList.size)
+                        Pair(stringResource(R.string.user_apps), userList.size),
+                        Pair(stringResource(R.string.system_apps), sysList.size)
                     )
 
                     tabItems.forEachIndexed { index, pair ->
                         val isSelected = pagerState.currentPage == index
-                        val containerBg = if (isSelected) Color(0xFF1E3A5F) else Color(0xFF141A24)
-                        val contentColor = if (isSelected) Color(0xFF90CAF9) else Color(0xFF78909C)
-                        val borderColor = if (isSelected) Color(0xFF2196F3) else Color.Transparent
+                        val containerBg = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer
+                        val contentColor = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                        val borderColor = if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent
 
                         Surface(
                             modifier = Modifier
@@ -561,12 +565,12 @@ private fun SinglePaneList(
                                 Spacer(Modifier.width(6.dp))
                                 Surface(
                                     shape = CircleShape,
-                                    color = if (isSelected) Color(0xFF2196F3).copy(alpha = 0.35f) else Color(0xFF1E2430)
+                                    color = if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.12f) else MaterialTheme.colorScheme.surfaceVariant
                                 ) {
                                     Text(
                                         text = "${pair.second}",
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = if (isSelected) Color(0xFFE3F2FD) else Color(0xFF90A4AE),
+                                        color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
                                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                                     )
                                 }
@@ -579,7 +583,7 @@ private fun SinglePaneList(
             // Horizontally Swipable Pager with 2 tabs: User (0) & System (1)
             HorizontalPager(
                 state = pagerState,
-                beyondBoundsPageCount = 1,
+                beyondViewportPageCount = 1,
                 modifier = Modifier.fillMaxSize()
             ) { page ->
                 val listForPage = if (page == 0) userList else sysList
@@ -588,14 +592,14 @@ private fun SinglePaneList(
                 if (isLoading && listForPage.isEmpty()) {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            CircularProgressIndicator(color = Color(0xFF90CAF9))
+                            CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
                             Spacer(Modifier.height(DexorDimensions.spaceMedium))
-                            Text("Loading packages...", color = Color(0xFF90A4AE), style = MaterialTheme.typography.bodyMedium)
+                            Text(stringResource(R.string.loading), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
                         }
                     }
                 } else if (listForPage.isEmpty()) {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text("No matching packages found", color = Color(0xFF78909C), style = MaterialTheme.typography.bodyLarge)
+                        Text(stringResource(R.string.no_results), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyLarge)
                     }
                 } else {
                     LazyColumn(
@@ -684,14 +688,16 @@ private fun TwoPaneLayout(
             )
         }
 
-        Divider(
-            color = Color(0xFF1E2430),
+        VerticalDivider(
+            color = MaterialTheme.colorScheme.outlineVariant,
             modifier = Modifier.fillMaxHeight().width(1.dp)
         )
 
         Box(modifier = Modifier.weight(1.2f).fillMaxHeight()) {
             if (showSettings) {
                 SettingsScreen(
+                    themeMode = viewModel.themeMode.collectAsState().value,
+                    onThemeChange = viewModel::setThemeMode,
                     shizukuState = shizukuState,
                     onRequestPermission = { viewModel.requestShizukuPermission() },
                     onRefreshShizuku = { viewModel.refreshShizukuState() },
@@ -710,13 +716,13 @@ private fun TwoPaneLayout(
             } else {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
-                    color = Color(0xFF090A0C)
+                    color = MaterialTheme.colorScheme.background
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Text(
-                            "Select an application to view DEX optimization details",
+                            stringResource(R.string.select_app),
                             style = MaterialTheme.typography.bodyMedium,
-                            color = Color(0xFF78909C)
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
@@ -740,7 +746,7 @@ fun ShizukuBanner(
             ShizukuState.READY -> { /* clean minimal UI when ready */ }
             ShizukuState.NOT_RUNNING -> {
                 Surface(
-                    color = Color(0xFF2D1214),
+                    color = MaterialTheme.colorScheme.errorContainer,
                     shape = RoundedCornerShape(DexorDimensions.cornerMedium),
                     modifier = Modifier
                         .fillMaxWidth()
@@ -751,24 +757,24 @@ fun ShizukuBanner(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(Modifier.weight(1f)) {
-                            Text("Shizuku Not Running", color = Color(0xFFFF8A80), style = MaterialTheme.typography.titleMedium)
+                            Text(stringResource(R.string.not_running), color = MaterialTheme.colorScheme.onErrorContainer, style = MaterialTheme.typography.titleMedium)
                             Spacer(Modifier.height(2.dp))
-                            Text("Start Shizuku service, then tap Retry", color = Color(0xFFFFCDD2), style = MaterialTheme.typography.bodySmall)
+                            Text(stringResource(R.string.retry_hint), color = MaterialTheme.colorScheme.onErrorContainer, style = MaterialTheme.typography.bodySmall)
                         }
                         Button(
                             onClick = onRetry,
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFB71C1C)),
+                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
                             shape = RoundedCornerShape(DexorDimensions.cornerSmall),
                             modifier = Modifier.defaultMinSize(minHeight = DexorDimensions.minTouchTarget)
                         ) {
-                            Text("Retry", color = Color.White, style = MaterialTheme.typography.labelLarge)
+                            Text(stringResource(R.string.retry), style = MaterialTheme.typography.labelLarge)
                         }
                     }
                 }
             }
             ShizukuState.NO_PERMISSION -> {
                 Surface(
-                    color = Color(0xFF2C1E12),
+                    color = MaterialTheme.colorScheme.secondaryContainer,
                     shape = RoundedCornerShape(DexorDimensions.cornerMedium),
                     modifier = Modifier
                         .fillMaxWidth()
@@ -779,17 +785,17 @@ fun ShizukuBanner(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(Modifier.weight(1f)) {
-                            Text("Shizuku Authorization Needed", color = Color(0xFFFFB74D), style = MaterialTheme.typography.titleMedium)
+                            Text(stringResource(R.string.authorization_needed), color = MaterialTheme.colorScheme.secondary, style = MaterialTheme.typography.titleMedium)
                             Spacer(Modifier.height(2.dp))
-                            Text("Tap Grant to enable dex2oat compiling & inspection", color = Color(0xFFFFE0B2), style = MaterialTheme.typography.bodySmall)
+                            Text(stringResource(R.string.grant_hint), color = MaterialTheme.colorScheme.onSecondaryContainer, style = MaterialTheme.typography.bodySmall)
                         }
                         Button(
                             onClick = onGrant,
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE65100)),
+                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary),
                             shape = RoundedCornerShape(DexorDimensions.cornerSmall),
                             modifier = Modifier.defaultMinSize(minHeight = DexorDimensions.minTouchTarget)
                         ) {
-                            Text("Grant", color = Color.White, style = MaterialTheme.typography.labelLarge)
+                            Text(stringResource(R.string.grant), style = MaterialTheme.typography.labelLarge)
                         }
                     }
                 }
